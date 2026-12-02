@@ -11,6 +11,10 @@ import tkinter as tk
 from dataclasses import dataclass
 from tkinter import filedialog, messagebox, ttk
 
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.figure import Figure
+from matplotlib.ticker import StrMethodFormatter
+
 
 LOAD_CHART = ((50, 20_000), (75, 13_000), (100, 9_000), (125, 7_000), (150, 5_500))
 DIFFICULTIES = {
@@ -56,6 +60,16 @@ def capacity_for_radius(radius: float) -> int:
         if radius <= chart_radius:
             return capacity
     return LOAD_CHART[-1][1]
+
+
+def capacity_step_points() -> tuple[list[float], list[int]]:
+    """Return exact chart-step coordinates for the conservative radius rule."""
+    radii = [float(LOAD_CHART[0][0])]
+    capacities = [LOAD_CHART[0][1]]
+    for (boundary, _), (next_radius, next_capacity) in zip(LOAD_CHART, LOAD_CHART[1:]):
+        radii.extend((math.nextafter(float(boundary), math.inf), float(next_radius)))
+        capacities.extend((next_capacity, next_capacity))
+    return radii, capacities
 
 
 def evaluate_capacity(weight: int, radius: float) -> CapacityResult:
@@ -107,8 +121,8 @@ class CraneOperatorApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Crane Operator | Lift Capacity Simulator")
-        self.root.geometry("1220x880")
-        self.root.minsize(1000, 760)
+        self.root.geometry("1220x940")
+        self.root.minsize(1000, 820)
         self.root.configure(bg=PAGE)
 
         self.radius = self.INITIAL_RADIUS
@@ -301,13 +315,16 @@ class CraneOperatorApp:
         self.meter.grid(row=9, column=0, sticky="ew", pady=(1, 7))
         self.meter.bind("<Configure>", lambda _event: self.update_capacity_display())
 
-        ttk.Label(side_panel, text="Example load chart", style="Section.TLabel").grid(
-            row=10, column=0, sticky="w", pady=(3, 4)
-        )
+        self.chart_notebook = ttk.Notebook(side_panel)
+        self.chart_notebook.grid(row=10, column=0, sticky="nsew", pady=(6, 0))
+        side_panel.grid_rowconfigure(10, weight=1)
+
+        chart_tab = tk.Frame(self.chart_notebook, bg=PANEL, padx=6, pady=5)
+        self.chart_notebook.add(chart_tab, text="Load chart")
         self.chart_labels: list[tk.Label] = []
         for row, (chart_radius, capacity) in enumerate(LOAD_CHART):
             chart_label = tk.Label(
-                side_panel,
+                chart_tab,
                 text=f"{chart_radius:>3} ft     {capacity:>7,} lb",
                 bg=PANEL,
                 fg=INK,
@@ -316,8 +333,13 @@ class CraneOperatorApp:
                 padx=6,
                 pady=2,
             )
-            chart_label.grid(row=11 + row, column=0, sticky="ew")
+            chart_label.grid(row=row, column=0, sticky="ew")
             self.chart_labels.append(chart_label)
+
+        graph_tab = ttk.Frame(self.chart_notebook, padding=2)
+        self.chart_notebook.add(graph_tab, text="Interactive graph")
+        self._build_capacity_graph(graph_tab)
+        self.chart_notebook.select(graph_tab)
 
         history_panel = ttk.Frame(self.root, style="Panel.TFrame", padding=(14, 8, 14, 10))
         history_panel.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 8))
@@ -591,6 +613,90 @@ class CraneOperatorApp:
         self.start_button.configure(state="disabled" if self.game_active or self.game_over else "normal")
         self.draw_scene()
         self.update_capacity_display()
+        self.update_capacity_graph()
+
+    def _build_capacity_graph(self, parent: ttk.Frame) -> None:
+        self.capacity_figure = Figure(figsize=(4.5, 2.8), dpi=90, facecolor=PANEL)
+        self.capacity_axes = self.capacity_figure.add_subplot(111)
+        self.capacity_axes.set_facecolor("#fbfcfc")
+        step_radii, step_capacities = capacity_step_points()
+        self.capacity_axes.plot(
+            step_radii,
+            step_capacities,
+            color=YELLOW_DARK,
+            linewidth=2.2,
+            label="Allowed capacity",
+        )
+        self.capacity_axes.set_xlim(50, 150)
+        self.capacity_axes.set_ylim(0, 22_000)
+        self.capacity_axes.set_xticks([radius for radius, _capacity in LOAD_CHART])
+        self.capacity_axes.set_yticks(range(0, 20_001, 5_000))
+        self.capacity_axes.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+        self.capacity_axes.set_xlabel("Operating radius (ft)", fontsize=8)
+        self.capacity_axes.set_ylabel("Allowed load (lb)", fontsize=8)
+        self.capacity_axes.set_title("Crane capacity by radius", fontsize=10, color=INK)
+        self.capacity_axes.tick_params(labelsize=8)
+        self.capacity_axes.grid(True, color="#d9dfe1", linewidth=0.7)
+        self.current_radius_line = self.capacity_axes.axvline(
+            self.radius, color=INK, linestyle="--", linewidth=1.2, label="Current radius"
+        )
+        self.current_capacity_point, = self.capacity_axes.plot(
+            [self.radius],
+            [capacity_for_radius(self.radius)],
+            linestyle="none",
+            marker="s",
+            markersize=7,
+            color=SAFE,
+            label="Capacity at radius",
+        )
+        self.current_load_point, = self.capacity_axes.plot(
+            [],
+            [],
+            linestyle="none",
+            marker="^",
+            markersize=8,
+            color=ALERT,
+            label="Current load",
+        )
+        self.graph_readout = self.capacity_axes.text(
+            0.03,
+            0.97,
+            "",
+            transform=self.capacity_axes.transAxes,
+            verticalalignment="top",
+            fontsize=8,
+            color=INK,
+            bbox={"boxstyle": "round,pad=0.25", "facecolor": PANEL, "edgecolor": "#cbd2d5"},
+        )
+        self.capacity_axes.legend(loc="upper right", fontsize=7, framealpha=0.9)
+        self.capacity_figure.subplots_adjust(left=0.18, right=0.98, top=0.86, bottom=0.2)
+
+        self.capacity_canvas = FigureCanvasTkAgg(self.capacity_figure, master=parent)
+        self.capacity_canvas.get_tk_widget().pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self.capacity_toolbar = NavigationToolbar2Tk(
+            self.capacity_canvas, parent, pack_toolbar=False
+        )
+        self.capacity_toolbar.update()
+        self.capacity_toolbar.pack(side=tk.BOTTOM, fill=tk.X)
+        self.update_capacity_graph()
+
+    def update_capacity_graph(self) -> None:
+        if not hasattr(self, "capacity_axes"):
+            return
+        capacity = capacity_for_radius(self.radius)
+        self.current_radius_line.set_xdata((self.radius, self.radius))
+        self.current_capacity_point.set_data((self.radius,), (capacity,))
+        if self.carried_load:
+            load_weight = self.carried_load.weight
+            self.current_load_point.set_data((self.radius,), (load_weight,))
+            load_description = f"Current load: {load_weight:,} lb"
+        else:
+            self.current_load_point.set_data((), ())
+            load_description = "Current load: None"
+        self.graph_readout.set_text(
+            f"Radius: {self.radius} ft\nCapacity: {capacity:,} lb\n{load_description}"
+        )
+        self.capacity_canvas.draw_idle()
 
     def update_capacity_display(self) -> None:
         capacity = capacity_for_radius(self.radius)

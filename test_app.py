@@ -1,4 +1,5 @@
 import csv
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,7 @@ from unittest.mock import Mock, patch
 from app import (
     CraneOperatorApp,
     capacity_for_radius,
+    capacity_step_points,
     evaluate_capacity,
     format_time,
     game_distance,
@@ -50,6 +52,27 @@ class CapacityRulesTests(unittest.TestCase):
         self.assertEqual(capacity_for_radius(74), 13_000)
         self.assertEqual(capacity_for_radius(76), 9_000)
         self.assertEqual(capacity_for_radius(151), 5_500)
+
+    def test_graph_step_curve_matches_capacity_at_each_step_boundary(self):
+        radii, capacities = capacity_step_points()
+
+        self.assertEqual(len(radii), len(capacities))
+        self.assertEqual(
+            list(zip(radii, capacities)),
+            [
+                (50.0, 20_000),
+                (math.nextafter(50.0, math.inf), 13_000),
+                (75.0, 13_000),
+                (math.nextafter(75.0, math.inf), 9_000),
+                (100.0, 9_000),
+                (math.nextafter(100.0, math.inf), 7_000),
+                (125.0, 7_000),
+                (math.nextafter(125.0, math.inf), 5_500),
+                (150.0, 5_500),
+            ],
+        )
+        for radius, capacity in zip(radii, capacities):
+            self.assertEqual(capacity_for_radius(radius), capacity)
 
     def test_exact_capacity_warns_without_tipping(self):
         result = evaluate_capacity(13_000, 75)
