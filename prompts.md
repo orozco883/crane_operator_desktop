@@ -38,3 +38,13 @@
 - **Asked:** Record the CSV implementation, both prior CSV requests and their interrupted confirmation attempts, and the user's successful manual `python -m unittest -v` run in `spec.md` and `prompts.md`. Do not run terminal commands or modify Python code.
 - **Changed:** Documented CSV export requirements and behavior, recorded the export test outcomes and 12-test pass reported by the user, and marked the CSV build stage complete. Matplotlib remains deferred. No terminal commands were run and no Python code was changed.
 - **Worked:** Yes; documentation now records the feature, test results, and the interrupted prior confirmation attempts.
+
+## 2026-12-01 — Add embedded Matplotlib capacity graph
+- **Asked:** Read `spec.md` and add a Tkinter-embedded interactive step graph with radius (ft) and allowed load (lb), current radius/load indicators that update during play, and a toolbar for zoom, pan, and image saving. Preserve gameplay and CSV export, rerun every capacity validation and unit test, update this log and the spec, and provide manual commands if terminal approval is required.
+- **Changed:** Added a Matplotlib graph tab and navigation toolbar, persistent live markers/readout, and capacity step coordinates aligned to the conservative radius lookup. Added a graph boundary unit test and `requirements.txt` with Matplotlib.
+- **Actual outcome:** Matplotlib 3.11.2 installed successfully in the project virtual environment. The attempted graph/full-suite and capacity validation tool calls were interrupted before output was captured. The graph-specific test and live UI/toolbar behavior therefore remain unverified; no pass is claimed.
+
+## 2026-12-01 — Prepare final submission
+- **Asked:** Create a README with dependency-install and launch instructions, update the spec with the Matplotlib feature and confirmed test results, log outstanding requests and actual outcomes, add ignore rules for `.venv`, `__pycache__`, and `.pyc`, and avoid gameplay changes, terminal commands, and personal identifiers.
+- **Changed:** Added `README.md` with install, launch, controls, feature, and test instructions; added `.gitignore` rules; documented the graph feature and accurately distinguished confirmed earlier results from interrupted graph verification; recorded this request and the graph request outcome here. No Python code or gameplay was changed, no terminal commands were run, and no personal identifiers were included.
+- **Worked:** Yes for the requested documentation and ignore files. The graph implementation and dependency are present, but final confirmation of the newly added graph test and complete suite still requires a successful test run.

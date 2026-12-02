@@ -73,6 +73,13 @@ The difficulty selector cannot change during an active round. Difficulty changes
 - If the user cancels the dialog, leave game state unchanged and return without writing a file.
 - Report file-write errors visibly.
 
+## Interactive Matplotlib Capacity Graph
+- Embed a Matplotlib capacity graph in the Tkinter application.
+- Plot operating radius in feet on the x-axis and allowed load in pounds on the y-axis.
+- Display the conservative capacity chart as a step graph matching `capacity_for_radius`, including its chart-boundary behavior.
+- Show the current operating radius and carried load on the graph; update the readout and markers as radius or carried load changes.
+- Include the Matplotlib navigation toolbar for zooming, panning, and saving the graph as an image.
+
 ## Look and Feel
 - Use a yellow, black, and gray construction theme.
 - Make the scene, controls, targets, status messages, and safety warnings easy to distinguish.
@@ -113,6 +120,10 @@ All seven existing capacity/gameplay unit tests passed, including the validation
 
 The CSV export writes the four requested columns (`Load Weight (lb)`, `Operating Radius (ft)`, `Capacity Percentage (%)`, and `Lift Outcome`) with percentage formatted to two decimal places. The export test cases passed: saved rows and headers were readable with a UTF-8 BOM, successful dialog selection wrote a file, empty history skipped the dialog and reported status, canceled save did not write, and a write error was reported visibly. The user also ran `python -m unittest -v` in the terminal and reported that all tests passed (12 tests total).
 
+#### Matplotlib graph validation
+
+Matplotlib 3.11.2 installed successfully in the project virtual environment (Python 3.15.2) from `requirements.txt`. A unit test was added to verify every graph step point against the conservative capacity calculation. The test/full-suite execution was interrupted before a result was captured; graph rendering, live updates, and toolbar operation have not yet been confirmed by a completed test run. The previously confirmed 12-test CSV/base suite and capacity validation results remain as recorded above.
+
 #### Manual desktop validation
 
 The user manually tested the playable 12,000 lb load at a 74 ft operating radius. The app displayed an allowed capacity of 13,000 lb and utilization of 92.31%, showed a capacity warning, and did not tip over. This manual result passed and confirms the 75 ft chart-step rule in gameplay.
@@ -120,7 +131,6 @@ The user manually tested the playable 12,000 lb load at a 74 ft operating radius
 ## Out of Scope
 - Real-world crane lift planning, certification, or safety decisions.
 - Advanced crane physics.
-- An embedded interactive Matplotlib graph remains a deferred enhancement, separate from the completed CSV export stage.
 
 ## Build Stages
 1. Complete and confirm this specification.
@@ -129,5 +139,5 @@ The user manually tested the playable 12,000 lb load at a 74 ft operating radius
 4. Add Easy/Medium/Hard and validate timer/tolerance behavior and capacity regressions.
 5. Add lift history and validate success, failure, invalid-action, and Restart behavior.
 6. Add CSV export as a separate feature and rerun relevant validation. **Completed:** export handling, file-format tests, empty-history/cancel/error tests, and all existing tests passed.
-7. Add the interactive Matplotlib capacity graph as a separate feature and rerun relevant validation.
-8. Complete README and final testing.
+7. Add the interactive Matplotlib capacity graph as a separate feature and rerun relevant validation. **Implemented; verification pending:** dependency installation succeeded, but graph/full-suite test output was interrupted.
+8. Complete README and final testing. **README completed; final test confirmation remains outstanding.**
