@@ -23,3 +23,18 @@
 - **Changed:** Added the user's observed result to the manual desktop validation section in `spec.md` and this request-log entry. No application code changed.
 - **Actual result:** At 74 ft, the app showed 13,000 lb capacity, 92.31% utilization, a warning, and no tip-over.
 - **Worked:** Yes; the user's manual validation passed.
+
+## 2026-12-01 — Add CSV export
+- **Asked:** Read the spec and implement only CSV export: add an Export Lift History button and save dialog, export load weight, operating radius, capacity percentage, and outcome in an Excel-readable CSV, handle empty history and cancellation, run CSV/export and existing validation tests, record results, and defer Matplotlib.
+- **Changed:** Added the export button and CSV writer using UTF-8 with BOM, numeric lift-history values, formatted percentages, an empty-history status, cancel handling, and visible file-write errors. Added tests for file content, success, empty history, cancellation, and write errors. Matplotlib was not added.
+- **Worked:** The code and tests were in place, and the first test execution reported all 12 tests passing. The parallel confirmation tool execution was interrupted before the remaining validation and documentation work completed.
+
+## 2026-12-01 — Resume CSV export verification
+- **Asked:** Continue from the existing edits; verify them, finish testing, rerun all capacity validation cases, and update `spec.md` and this log without rebuilding the feature or adding Matplotlib.
+- **Changed:** Inspected the existing CSV implementation and tests. The follow-up parallel tool calls for test/validation confirmation were interrupted, so no additional completed results were claimed in that attempt.
+- **Worked:** Partial; existing changes were confirmed by inspection, but that confirmation attempt was interrupted before its full checks and documentation were completed.
+
+## 2026-12-01 — Document CSV feature and test run
+- **Asked:** Record the CSV implementation, both prior CSV requests and their interrupted confirmation attempts, and the user's successful manual `python -m unittest -v` run in `spec.md` and `prompts.md`. Do not run terminal commands or modify Python code.
+- **Changed:** Documented CSV export requirements and behavior, recorded the export test outcomes and 12-test pass reported by the user, and marked the CSV build stage complete. Matplotlib remains deferred. No terminal commands were run and no Python code was changed.
+- **Worked:** Yes; documentation now records the feature, test results, and the interrupted prior confirmation attempts.

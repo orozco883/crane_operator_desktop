@@ -65,6 +65,14 @@ The difficulty selector cannot change during an active round. Difficulty changes
 - If timeout or tip-over occurs while carrying a load, record one failed lift with weight, operating radius, and capacity percentage at game end.
 - Invalid pickup/release attempts do not create history entries. Restart clears history.
 
+## CSV Export
+- Provide an **Export Lift History** button that opens a save-file dialog and defaults to a `.csv` file.
+- Export one row per current-game history entry with load weight in pounds, operating radius in feet, capacity percentage, and lift outcome.
+- Use a UTF-8 CSV format with spreadsheet-friendly encoding and headers so the file opens correctly in Excel.
+- If history is empty, show a status message and do not open the save dialog.
+- If the user cancels the dialog, leave game state unchanged and return without writing a file.
+- Report file-write errors visibly.
+
 ## Look and Feel
 - Use a yellow, black, and gray construction theme.
 - Make the scene, controls, targets, status messages, and safety warnings easy to distinguish.
@@ -99,7 +107,11 @@ The cases below were run against the desktop app's `evaluate_capacity` calculato
 | Case 4 property: 4b is twice 4a | Same 9,000 lb chart capacity | Same 9,000 lb chart capacity | 2 x 22.22% = 44.44% | 2 x 22.22% = 44.44% | No / No for both | No / No for both | Pass |
 | Web regression: 8,100 lb at 100 ft | 9,000 lb | 9,000 lb | 90.00% | 90.00% | Yes / No | Yes / No | Pass |
 
-All seven existing unit tests passed, including the validation cases, load-doubling property, exact-capacity threshold, radius selection/clamping, and web regression check.
+All seven existing capacity/gameplay unit tests passed, including the validation cases, load-doubling property, exact-capacity threshold, radius selection/clamping, and web regression check.
+
+#### CSV export validation
+
+The CSV export writes the four requested columns (`Load Weight (lb)`, `Operating Radius (ft)`, `Capacity Percentage (%)`, and `Lift Outcome`) with percentage formatted to two decimal places. The export test cases passed: saved rows and headers were readable with a UTF-8 BOM, successful dialog selection wrote a file, empty history skipped the dialog and reported status, canceled save did not write, and a write error was reported visibly. The user also ran `python -m unittest -v` in the terminal and reported that all tests passed (12 tests total).
 
 #### Manual desktop validation
 
@@ -108,7 +120,7 @@ The user manually tested the playable 12,000 lb load at a 74 ft operating radius
 ## Out of Scope
 - Real-world crane lift planning, certification, or safety decisions.
 - Advanced crane physics.
-- CSV export and an embedded interactive Matplotlib graph are deferred enhancements, not part of the core game. Build and validate them as separate stages after the core game is complete.
+- An embedded interactive Matplotlib graph remains a deferred enhancement, separate from the completed CSV export stage.
 
 ## Build Stages
 1. Complete and confirm this specification.
@@ -116,6 +128,6 @@ The user manually tested the playable 12,000 lb load at a 74 ft operating radius
 3. Implement capacity, safety, timer, game-over, and Restart; validate all cases above.
 4. Add Easy/Medium/Hard and validate timer/tolerance behavior and capacity regressions.
 5. Add lift history and validate success, failure, invalid-action, and Restart behavior.
-6. Add CSV export as a separate feature and rerun relevant validation.
+6. Add CSV export as a separate feature and rerun relevant validation. **Completed:** export handling, file-format tests, empty-history/cancel/error tests, and all existing tests passed.
 7. Add the interactive Matplotlib capacity graph as a separate feature and rerun relevant validation.
 8. Complete README and final testing.

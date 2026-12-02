@@ -1,6 +1,17 @@
+import csv
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
 
-from app import capacity_for_radius, evaluate_capacity, format_time, game_distance
+from app import (
+    CraneOperatorApp,
+    capacity_for_radius,
+    evaluate_capacity,
+    format_time,
+    game_distance,
+    write_lift_history_csv,
+)
 
 
 class CapacityRulesTests(unittest.TestCase):
@@ -55,6 +66,74 @@ class GameplayHelpersTests(unittest.TestCase):
     def test_timer_format(self):
         self.assertEqual(format_time(120), "02:00")
         self.assertEqual(format_time(9), "00:09")
+
+
+class CsvExportTests(unittest.TestCase):
+    def setUp(self):
+        self.app = CraneOperatorApp.__new__(CraneOperatorApp)
+        self.app.root = object()
+        self.app.set_status = Mock()
+        self.app.lift_history = [(12_000, 74, 92.3076923077, "Successful")]
+
+    def test_csv_file_has_excel_friendly_headers_and_lift_values(self):
+        entries = [
+            (12_000, 74, 92.3076923077, "Successful"),
+            (8_000, 100, 88.8888888889, "Failed"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "lift-history.csv"
+            write_lift_history_csv(str(path), entries)
+            with path.open(newline="", encoding="utf-8-sig") as csv_file:
+                rows = list(csv.reader(csv_file))
+
+        self.assertEqual(
+            rows[0],
+            ["Load Weight (lb)", "Operating Radius (ft)",
+             "Capacity Percentage (%)", "Lift Outcome"],
+        )
+        self.assertEqual(rows[1], ["12000", "74", "92.31", "Successful"])
+        self.assertEqual(rows[2], ["8000", "100", "88.89", "Failed"])
+
+    def test_export_uses_selected_save_path_and_reports_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "history.csv"
+            with patch("app.filedialog.asksaveasfilename", return_value=str(path)):
+                self.app.export_history()
+            self.assertTrue(path.is_file())
+
+        self.app.set_status.assert_called_once_with(
+            "Exported 1 lift record(s) to CSV.", "success"
+        )
+
+    def test_empty_history_reports_status_without_opening_dialog(self):
+        self.app.lift_history = []
+        with patch("app.filedialog.asksaveasfilename") as save_dialog:
+            self.app.export_history()
+
+        save_dialog.assert_not_called()
+        self.app.set_status.assert_called_once_with(
+            "There is no lift history to export.", "warning"
+        )
+
+    def test_cancelled_save_reports_status_without_writing(self):
+        with patch("app.filedialog.asksaveasfilename", return_value=""):
+            with patch("app.write_lift_history_csv") as write_csv:
+                self.app.export_history()
+
+        write_csv.assert_not_called()
+        self.app.set_status.assert_called_once_with("CSV export canceled.")
+
+    def test_write_error_is_reported(self):
+        with patch("app.filedialog.asksaveasfilename", return_value="history.csv"):
+            with patch("app.write_lift_history_csv", side_effect=OSError("disk full")):
+                with patch("app.messagebox.showerror") as show_error:
+                    self.app.export_history()
+
+        show_error.assert_called_once()
+        self.assertIn("disk full", show_error.call_args.args[1])
+        self.app.set_status.assert_called_once_with(
+            "CSV export failed. Check the file location and permissions.", "error"
+        )
 
 
 if __name__ == "__main__":

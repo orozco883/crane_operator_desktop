@@ -5,10 +5,11 @@ This is a simplified educational simulation, not a tool for real lift planning.
 
 from __future__ import annotations
 
+import csv
 import math
 import tkinter as tk
 from dataclasses import dataclass
-from tkinter import ttk
+from tkinter import filedialog, messagebox, ttk
 
 
 LOAD_CHART = ((50, 20_000), (75, 13_000), (100, 9_000), (125, 7_000), (150, 5_500))
@@ -77,6 +78,19 @@ def format_time(seconds: int) -> str:
     return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
 
+def write_lift_history_csv(
+    file_path: str, lift_history: list[tuple[int, int, float, str]]
+) -> None:
+    """Write lift history in a format readily opened by spreadsheet software."""
+    with open(file_path, "w", newline="", encoding="utf-8-sig") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow(
+            ("Load Weight (lb)", "Operating Radius (ft)", "Capacity Percentage (%)", "Lift Outcome")
+        )
+        for weight, radius, percentage, outcome in lift_history:
+            writer.writerow((weight, radius, f"{percentage:.2f}", outcome))
+
+
 class CraneOperatorApp:
     SCENE_WIDTH = 800
     SCENE_HEIGHT = 450
@@ -102,7 +116,7 @@ class CraneOperatorApp:
         self.loads = self._new_loads()
         self.carried_load: Load | None = None
         self.score = 0
-        self.lift_history: list[tuple[str, int, int, str]] = []
+        self.lift_history: list[tuple[int, int, float, str]] = []
         self.difficulty = "Medium"
         self.seconds_remaining = DIFFICULTIES[self.difficulty]["seconds"]
         self.game_active = False
@@ -331,6 +345,11 @@ class CraneOperatorApp:
         )
         scrollbar.grid(row=1, column=1, sticky="ns")
         self.history_tree.configure(yscrollcommand=scrollbar.set)
+        ttk.Button(
+            history_panel,
+            text="Export Lift History",
+            command=self.export_history,
+        ).grid(row=2, column=0, sticky="e", pady=(6, 0))
 
         footer = tk.Label(
             self.root,
@@ -762,9 +781,44 @@ class CraneOperatorApp:
 
     def _record_lift(self, load: Load, outcome: str) -> None:
         result = evaluate_capacity(load.weight, self.radius)
-        self.lift_history.append((f"{load.weight:,} lb", f"{self.radius} ft",
-                                  f"{result.percentage:.2f}%", outcome))
-        self.history_tree.insert("", "end", values=self.lift_history[-1])
+        entry = (load.weight, self.radius, result.percentage, outcome)
+        self.lift_history.append(entry)
+        self.history_tree.insert(
+            "",
+            "end",
+            values=(f"{load.weight:,} lb", f"{self.radius} ft",
+                    f"{result.percentage:.2f}%", outcome),
+        )
+
+    def export_history(self) -> None:
+        if not self.lift_history:
+            self.set_status("There is no lift history to export.", "warning")
+            return
+
+        file_path = filedialog.asksaveasfilename(
+            title="Export Lift History",
+            defaultextension=".csv",
+            filetypes=(("CSV files", "*.csv"), ("All files", "*.*")),
+        )
+        if not file_path:
+            self.set_status("CSV export canceled.")
+            return
+
+        try:
+            write_lift_history_csv(file_path, self.lift_history)
+        except OSError as error:
+            messagebox.showerror(
+                "CSV Export Failed",
+                f"Could not save lift history:\n{error}",
+                parent=self.root,
+            )
+            self.set_status("CSV export failed. Check the file location and permissions.", "error")
+            return
+
+        self.set_status(
+            f"Exported {len(self.lift_history)} lift record(s) to CSV.",
+            "success",
+        )
 
     def finish_game(self, message: str, *, tipped_over: bool) -> None:
         if self.game_over:
