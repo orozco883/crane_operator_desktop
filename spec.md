@@ -85,6 +85,26 @@ Case 1 is exactly 11,700 / 13,000 * 100 = 90%. Case 2 is exactly 100%. Case 3 is
 
 Additional web-spec regression check: at 100 ft with an 8,100 lb load, capacity is 9,000 lb and utilization is exactly 90%, so the result is warning without tip-over.
 
+### Validation Results
+
+The cases below were run against the desktop app's `evaluate_capacity` calculator. Expected and actual warning/tip-over values are Boolean outcomes; percentages are displayed to two decimal places. All cases passed.
+
+| Test | Expected capacity | Actual capacity | Expected utilization | Actual utilization | Expected warning / tip-over | Actual warning / tip-over | Result |
+|---|---:|---:|---:|---:|---|---|---|
+| Case 1: 11,700 lb at 74 ft | 13,000 lb | 13,000 lb | 90.00% | 90.00% | Yes / No | Yes / No | Pass |
+| Case 2: 13,000 lb at 75 ft | 13,000 lb | 13,000 lb | 100.00% | 100.00% | Yes / No | Yes / No | Pass |
+| Case 3: 10,000 lb at 76 ft | 9,000 lb | 9,000 lb | 111.11% | 111.11% | Yes / Yes | Yes / Yes | Pass |
+| Case 4a: 2,000 lb at 100 ft | 9,000 lb | 9,000 lb | 22.22% | 22.22% | No / No | No / No | Pass |
+| Case 4b: 4,000 lb at 100 ft | 9,000 lb | 9,000 lb | 44.44% | 44.44% | No / No | No / No | Pass |
+| Case 4 property: 4b is twice 4a | Same 9,000 lb chart capacity | Same 9,000 lb chart capacity | 2 x 22.22% = 44.44% | 2 x 22.22% = 44.44% | No / No for both | No / No for both | Pass |
+| Web regression: 8,100 lb at 100 ft | 9,000 lb | 9,000 lb | 90.00% | 90.00% | Yes / No | Yes / No | Pass |
+
+All seven existing unit tests passed, including the validation cases, load-doubling property, exact-capacity threshold, radius selection/clamping, and web regression check.
+
+#### Manual desktop validation
+
+The user manually tested the playable 12,000 lb load at a 74 ft operating radius. The app displayed an allowed capacity of 13,000 lb and utilization of 92.31%, showed a capacity warning, and did not tip over. This manual result passed and confirms the 75 ft chart-step rule in gameplay.
+
 ## Out of Scope
 - Real-world crane lift planning, certification, or safety decisions.
 - Advanced crane physics.
