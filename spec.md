@@ -1,76 +1,101 @@
 # Crane Operator Desktop App
 
-## Purpose
-Convert the existing Crane Operator web game into a Python desktop application for construction management students.
+## Purpose and Safety
+Port the existing Crane Operator web game to a Python desktop application for construction management students. This is a simplified educational simulation, not a real crane safety tool; it must not be used for real-world crane operation, lift planning, or safety decisions.
 
 ## Platform
-Use Python and Tkinter. The application must launch using python app.py.
+- Implement the application in Python with Tkinter.
+- Launch it with `python app.py`.
+- Draw the crane and construction site with a Tkinter Canvas.
 
-## Inputs
-- Arrow keys to move the trolley and hook.
-- Spacebar to pick up and deliver loads.
-- Loads weighing 5000, 8000, and 12000 lb.
-- Operating radius between 50 and 150 ft.
-- Easy, Medium, and Hard difficulty levels.
+## Core Game
+- Show a side-view construction site, a crane, three loads, and a marked delivery target for each load.
+- All loads are available at the start and may be delivered in any order. Carry only one load at a time.
+- Load weights and existing web-game pickup/target radii:
 
-## Calculations
+| Load | Pickup radius | Target radius |
+|---:|---:|---:|
+| 5,000 lb | 50 ft | 56 ft |
+| 8,000 lb | 60 ft | 66 ft |
+| 12,000 lb | 68 ft | 74 ft |
+
+- Start the selected difficulty's countdown when the player presses Start. Medium is the default.
+- Award 100 points for each successful delivery. Invalid pickup or release attempts have no penalty and do not change game state.
+- End the round when the timer reaches zero or the crane tips over. At game over, disable movement and load actions. Restart starts a new round and resets the timer, score, crane position, carried load, load positions/states, and lift history. The selected difficulty remains selected.
+- Delivering all three loads does not end the round early; the timer continues until timeout or tip-over.
+
+## Controls and Gameplay Rules
+- Left/right arrows move the trolley toward smaller/larger operating radii; up/down arrows raise/lower the hook.
+- Each key press moves the relevant game-world coordinate by 1 ft. Clamp operating radius to 50-150 ft and hook height to 0-30 ft. Start at radius 50 ft and hook height 8 ft.
+- Space picks up a load when the hook is empty, or attempts to deliver the carried load when carrying one.
+- Measure pickup/delivery proximity as straight-line distance in the radius/height game-world coordinates to the load or target at ground level. A pickup is valid if an available load is within the selected difficulty's tolerance and the hook is within 1 ft of ground level. If several loads qualify, pick the nearest.
+- A delivery is valid if the carried load is within the selected difficulty's tolerance of its marked target and the hook is within 1 ft of ground level.
+- Invalid pickup/release attempts show a visible status message and leave game state unchanged. An invalid release does not drop the load.
+- Display Start and Restart controls, a difficulty selector, timer, score, current load and weight, operating radius, capacity chart/readout, safety status, status messages, and lift history. Communicate safety status with text as well as color.
+
+## Capacity and Safety
+Use this example crane load chart:
 
 | Radius (ft) | Capacity (lb) |
-|---|---|
-| 50 | 20000 |
-| 75 | 13000 |
-| 100 | 9000 |
-| 125 | 7000 |
-| 150 | 5500 |
+|---:|---:|
+| 50 | 20,000 |
+| 75 | 13,000 |
+| 100 | 9,000 |
+| 125 | 7,000 |
+| 150 | 5,500 |
 
-Use the next larger chart radius for intermediate values.
+- For a radius between chart values, conservatively use the capacity at the next larger chart radius. For example, 74 ft uses the 75-ft capacity; 76 ft uses the 100-ft capacity. Clamp radius to the 50-150 ft chart range.
+- Capacity percentage = load weight / allowed capacity * 100.
+- Warn at 90% or higher. Tip over only above 100%; exactly 100% warns but does not tip over.
+- Check capacity when picking up a load and whenever the radius changes while carrying it. A tip-over ends the round immediately.
+- Display percentage to two decimal places. The underlying calculation should retain sufficient precision for threshold comparisons.
 
-Capacity percentage = load weight / allowed capacity * 100.
+## Difficulty
+The difficulty selector cannot change during an active round. Difficulty changes only round duration and pickup/delivery tolerance; it does not change load weights, the capacity chart, or safety thresholds.
 
-Warning at 90% or higher.
-Tip-over above 100%.
+| Difficulty | Round duration | Pickup/delivery tolerance |
+|---|---:|---:|
+| Easy | 180 seconds | 10 ft |
+| Medium (default) | 120 seconds | 5 ft |
+| Hard | 60 seconds | 2 ft |
 
-Award 100 points per successful delivery.
-
-## Outputs
-- Interactive crane simulation.
-- Current radius and load weight.
-- Capacity percentage and warnings.
-- Timer and score.
-- Lift history.
-- Interactive capacity graph.
+## Lift History
+- Show history for the current round only.
+- Record each successfully delivered load once with outcome, weight, operating radius, and capacity percentage at delivery.
+- If timeout or tip-over occurs while carrying a load, record one failed lift with weight, operating radius, and capacity percentage at game end.
+- Invalid pickup/release attempts do not create history entries. Restart clears history.
 
 ## Look and Feel
-Use a yellow, black, and gray construction theme with a Tkinter Canvas for the crane and construction site.
+- Use a yellow, black, and gray construction theme.
+- Make the scene, controls, targets, status messages, and safety warnings easy to distinguish.
+- Keep the layout clear and usable at typical desktop window sizes.
 
 ## Validation
-Hand-calculated cases:
+The four required hand-calculated checks below use the capacity rule and safety thresholds above. Expected percentages are shown rounded to two decimal places; comparisons use unrounded values.
 
-1. Radius 74 ft, load 11700 lb:
-   Capacity 13000 lb, 90%, warning.
+| Case | Radius | Load | Capacity used | Percentage | Expected result |
+|---|---:|---:|---:|---:|---|
+| 1 | 74 ft | 11,700 lb | 13,000 lb | 90.00% | Warning, no tip-over |
+| 2 | 75 ft | 13,000 lb | 13,000 lb | 100.00% | Warning, no tip-over |
+| 3 | 76 ft | 10,000 lb | 9,000 lb | 111.11% | Warning and tip-over |
+| 4a | 100 ft | 2,000 lb | 9,000 lb | 22.22% | No warning, no tip-over |
+| 4b | 100 ft | 4,000 lb | 9,000 lb | 44.44% | No warning, no tip-over; exactly double case 4a |
 
-2. Radius 75 ft, load 13000 lb:
-   Capacity 13000 lb, 100%, warning without tip-over.
+Case 1 is exactly 11,700 / 13,000 * 100 = 90%. Case 2 is exactly 100%. Case 3 is 111.111...%, which rounds to 111.11% and is above the tip-over threshold. At 100 ft the capacity is 9,000 lb: 2,000 / 9,000 * 100 = 22.222...% and 4,000 / 9,000 * 100 = 44.444...%, so doubling the load exactly doubles the percentage.
 
-3. Radius 76 ft, load 10000 lb:
-   Capacity 9000 lb, 111.11%, tip-over.
-
-4. Property check:
-   At 100 ft, doubling the load from 2000 to 4000 lb must double the capacity percentage from 22.22% to 44.44%.
+Additional web-spec regression check: at 100 ft with an 8,100 lb load, capacity is 9,000 lb and utilization is exactly 90%, so the result is warning without tip-over.
 
 ## Out of Scope
-- Real-world crane lift planning.
+- Real-world crane lift planning, certification, or safety decisions.
 - Advanced crane physics.
-- Crane operator certification.
-
-## Added Features
-1. Export lift history to a CSV file.
-2. Embedded interactive Matplotlib capacity graph with navigation toolbar.
+- CSV export and an embedded interactive Matplotlib graph are deferred enhancements, not part of the core game. Build and validate them as separate stages after the core game is complete.
 
 ## Build Stages
-1. Complete the specification.
-2. Build the working Tkinter game.
-3. Validate all calculations and gameplay.
-4. Add CSV export and rerun validation.
-5. Add Matplotlib graph and rerun validation.
-6. Complete README and final testing.
+1. Complete and confirm this specification.
+2. Build the working Tkinter game and core controls/gameplay.
+3. Implement capacity, safety, timer, game-over, and Restart; validate all cases above.
+4. Add Easy/Medium/Hard and validate timer/tolerance behavior and capacity regressions.
+5. Add lift history and validate success, failure, invalid-action, and Restart behavior.
+6. Add CSV export as a separate feature and rerun relevant validation.
+7. Add the interactive Matplotlib capacity graph as a separate feature and rerun relevant validation.
+8. Complete README and final testing.
